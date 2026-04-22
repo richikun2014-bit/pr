@@ -1,0 +1,2 @@
+/usr/bin/ar qc libprag_common.a CMakeFiles/prag_common.dir/src/common/config.cpp.o CMakeFiles/prag_common.dir/src/common/chebyshev.cpp.o CMakeFiles/prag_common.dir/src/common/mode_switch.cpp.o
+/usr/bin/ranlib libprag_common.a

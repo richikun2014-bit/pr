@@ -28,7 +28,6 @@ endif()
 # ============================================
 add_library(prag_common
     src/common/config.cpp
-    src/common/types.cpp
     src/common/chebyshev.cpp
     src/common/mode_switch.cpp
 )
@@ -66,7 +65,7 @@ target_link_libraries(prag_client_exe prag_client prag_common SEAL::seal)
 # ============================================
 add_executable(prag_server_exe src/main_server.cpp)
 set_target_properties(prag_server_exe PROPERTIES OUTPUT_NAME prag_server)
-target_link_libraries(prag_server_exe prag_server prag_client prag_common SEAL::seal)
+target_link_libraries(prag_server_exe prag_common prag_server prag_client SEAL::seal)
 
 # ============================================
 # Tests (optional)

@@ -17,11 +17,21 @@ HomomorphicOps::HomomorphicOps(std::shared_ptr<seal::SEALContext> context,
       public_key_(public_key),
       relin_keys_(relin_keys),
       galois_keys_(galois_keys),
-      evaluator_(*context),
-      encoder_(*context),
-      encryptor_(*context, public_key) {
+            evaluator_(*context),
+            encoder_(*context),
+            encryptor_(*context, public_key) {
     
     slot_count_ = encoder_.slot_count();
+}
+
+size_t HomomorphicOps::maxMultiplicativeDepth() const {
+        if (!context_) return 0;
+        auto first = context_->first_context_data();
+        if (!first) return 0;
+        const auto &coeff = first->parms().coeff_modulus();
+        if (coeff.empty()) return 0;
+        // Conservative estimate: multiplicative depth ≈ number of primes - 1
+        return coeff.size() > 0 ? (coeff.size() - 1) : 0;
 }
 
 // =============================================================================
@@ -107,7 +117,7 @@ seal::Ciphertext HomomorphicOps::add(const seal::Ciphertext& enc_a,
 seal::Ciphertext HomomorphicOps::subtract(const seal::Ciphertext& enc_a,
                                           const seal::Ciphertext& enc_b) {
     seal::Ciphertext result;
-    evaluator_.subtract(enc_a, enc_b, result);
+    evaluator_.sub(enc_a, enc_b, result);
     return result;
 }
 
@@ -128,7 +138,7 @@ seal::Ciphertext HomomorphicOps::scalarMultiply(const seal::Ciphertext& enc_a,
     encoder_.encode(scalar, result.scale(), scalar_pt);
     
     // Multiply
-    evaluator_.multiply_inplace(result, scalar_pt);
+    evaluator_.multiply_plain_inplace(result, scalar_pt);
     
     return result;
 }

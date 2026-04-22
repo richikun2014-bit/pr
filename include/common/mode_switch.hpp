@@ -11,6 +11,7 @@
 #define PRAG_COMMON_MODE_SWITCH_HPP
 
 #include <memory>
+#include <functional>
 #include "config.hpp"
 #include "types.hpp"
 
@@ -23,6 +24,11 @@ class RetrievalEnginePRAG2;
 class UpdateEngine;
 class UpdateEnginePRAG1;
 class UpdateEnginePRAG2;
+class HomomorphicOps;
+
+// Callback types used for interactive PRAG-II (mirrors retrieval_prag2.hpp)
+using ClientCompareCallback = std::function<size_t(const std::vector<seal::Ciphertext>&)>;
+using ClientTopKCallback = std::function<std::vector<size_t>(const std::vector<seal::Ciphertext>&, size_t)>;
 
 /**
  * @class ModeSwitch
@@ -121,6 +127,17 @@ public:
      */
     std::string getStats() const;
 
+    /**
+     * @brief Inject HomomorphicOps instance used by engines
+     */
+    void setHomomorphicOps(std::shared_ptr<HomomorphicOps> homo_ops);
+
+    /**
+     * @brief Set client callbacks used by PRAG-II engines
+     */
+    void setClientCompareCallback(ClientCompareCallback cb);
+    void setClientTopKCallback(ClientTopKCallback cb);
+
 private:
     Config config_;  ///< Configuration
     
@@ -133,6 +150,9 @@ private:
     std::shared_ptr<RetrievalEnginePRAG2> retrieval_prag2_;
     std::shared_ptr<UpdateEnginePRAG1> update_prag1_;
     std::shared_ptr<UpdateEnginePRAG2> update_prag2_;
+    std::shared_ptr<HomomorphicOps> homo_ops_;  ///< Injected homomorphic ops
+    ClientCompareCallback compare_callback_ = nullptr;
+    ClientTopKCallback topk_callback_ = nullptr;
     
     // Statistics
     size_t retrieval_count_ = 0;   ///< Number of retrievals

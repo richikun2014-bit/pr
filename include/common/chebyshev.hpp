@@ -113,6 +113,14 @@ public:
      */
     const std::vector<double>& getCoefficients() const { return coefficients_; }
 
+    /**
+     * @brief Estimate required multiplicative depth for evaluating a degree-d
+     * Chebyshev polynomial homomorphically.
+     *
+     * Conservative estimate: depth ≈ ceil(log2(degree)) + 1
+     */
+    static size_t estimateMultiplicativeDepth(size_t degree);
+
 private:
     size_t degree_;              ///< Polynomial degree d
     double scale_;               ///< Scaling parameter τ

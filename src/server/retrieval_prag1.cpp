@@ -4,6 +4,7 @@
  */
 
 #include "server/retrieval_prag1.hpp"
+#include <set>
 #include <algorithm>
 #include <iostream>
 

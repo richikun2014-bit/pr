@@ -1,0 +1,11 @@
+/workspaces/prag/build/CMakeFiles/prag_common.dir
+/workspaces/prag/build/CMakeFiles/prag_client.dir
+/workspaces/prag/build/CMakeFiles/prag_server.dir
+/workspaces/prag/build/CMakeFiles/prag_client_exe.dir
+/workspaces/prag/build/CMakeFiles/prag_server_exe.dir
+/workspaces/prag/build/CMakeFiles/edit_cache.dir
+/workspaces/prag/build/CMakeFiles/rebuild_cache.dir
+/workspaces/prag/build/CMakeFiles/list_install_components.dir
+/workspaces/prag/build/CMakeFiles/install.dir
+/workspaces/prag/build/CMakeFiles/install/local.dir
+/workspaces/prag/build/CMakeFiles/install/strip.dir

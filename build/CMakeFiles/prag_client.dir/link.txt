@@ -1,0 +1,2 @@
+/usr/bin/ar qc libprag_client.a CMakeFiles/prag_client.dir/src/client/crypto_utils.cpp.o
+/usr/bin/ranlib libprag_client.a

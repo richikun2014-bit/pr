@@ -10,6 +10,8 @@
 #include "server/update_prag2.hpp"
 #include <sstream>
 #include <iomanip>
+#include "server/homomorphic_ops.hpp"
+#include "common/chebyshev.hpp"
 
 namespace prag {
 
@@ -33,25 +35,74 @@ void ModeSwitch::clearCache() {
 }
 
 void ModeSwitch::initializeEngines() {
+    if (!homo_ops_) {
+        throw std::runtime_error("HomomorphicOps not set on ModeSwitch");
+    }
+
+    // Determine supported multiplicative depth from HE context
+    size_t supported_depth = homo_ops_->maxMultiplicativeDepth();
+
+    // Determine required depth for configured Chebyshev degree
+    auto sys_params = config_.getSystemParams();
+    size_t requested_degree = sys_params.chebyshev_degree;
+    size_t required_depth = ChebyshevApproximator::estimateMultiplicativeDepth(requested_degree);
+
+    if (supported_depth < required_depth) {
+        // Lower degree until it fits the supported depth (prioritize lowering precision)
+        size_t new_degree = requested_degree;
+        while (new_degree > 1 && ChebyshevApproximator::estimateMultiplicativeDepth(new_degree) > supported_depth) {
+            --new_degree;
+        }
+
+        std::cout << "[ModeSwitch] HE depth insufficient (supported=" << supported_depth
+                  << ", required=" << required_depth << "). Lowering Chebyshev degree from "
+                  << requested_degree << " to " << new_degree << " to stay server-side.\n";
+
+        sys_params.chebyshev_degree = new_degree;
+        config_.setSystemParams(sys_params);
+    }
+
+    // If user requested PRAG-II but no client callbacks were provided, fall back to PRAG-I
+    if (config_.isPRAG2() && (!compare_callback_ || !topk_callback_)) {
+        std::cout << "[ModeSwitch] PRAG-II requested but no client callbacks set; falling back to PRAG-I (no interactive fallback allowed).\n";
+        config_.setMode(PRAGMode::PRAG_I);
+    }
+
+    // Create engines for current mode
     if (config_.isPRAG1()) {
         if (!retrieval_prag1_) {
-            retrieval_prag1_ = std::make_shared<RetrievalEnginePRAG1>(config_);
+            retrieval_prag1_ = std::make_shared<RetrievalEnginePRAG1>(config_, homo_ops_);
         }
         if (!update_prag1_) {
-            update_prag1_ = std::make_shared<UpdateEnginePRAG1>(config_);
+            update_prag1_ = std::make_shared<UpdateEnginePRAG1>(config_, homo_ops_);
         }
         retrieval_engine_ = retrieval_prag1_;
         update_engine_ = update_prag1_;
     } else {
         if (!retrieval_prag2_) {
-            retrieval_prag2_ = std::make_shared<RetrievalEnginePRAG2>(config_);
+            retrieval_prag2_ = std::make_shared<RetrievalEnginePRAG2>(config_, homo_ops_, compare_callback_, topk_callback_);
         }
         if (!update_prag2_) {
-            update_prag2_ = std::make_shared<UpdateEnginePRAG2>(config_);
+            update_prag2_ = std::make_shared<UpdateEnginePRAG2>(config_, homo_ops_, compare_callback_);
         }
         retrieval_engine_ = retrieval_prag2_;
         update_engine_ = update_prag2_;
     }
+}
+
+void ModeSwitch::setHomomorphicOps(std::shared_ptr<HomomorphicOps> homo_ops) {
+    homo_ops_ = homo_ops;
+    clearCache();
+}
+
+void ModeSwitch::setClientCompareCallback(ClientCompareCallback cb) {
+    compare_callback_ = cb;
+    clearCache();
+}
+
+void ModeSwitch::setClientTopKCallback(ClientTopKCallback cb) {
+    topk_callback_ = cb;
+    clearCache();
 }
 
 std::shared_ptr<RetrievalEngine> ModeSwitch::getRetrievalEngine() {

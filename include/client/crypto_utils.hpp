@@ -196,19 +196,36 @@ public:
      * @brief Get CKKS encoder
      * @return Encoder reference
      */
-    seal::CKKSEncoder& getEncoder() { return encoder_; }
-    
+    seal::CKKSEncoder& getEncoder() { return *encoder_; }
+
     /**
      * @brief Get SEAL evaluator
      * @return Evaluator reference
      */
-    seal::Evaluator& getEvaluator() { return evaluator_; }
+    seal::Evaluator& getEvaluator() { return *evaluator_; }
     
     /**
      * @brief Get number of slots available
      * @return Number of slots
      */
     size_t getSlotCount() const { return slot_count_; }
+
+    /**
+     * @brief Reinitialize SEAL context and related helpers with new CKKS params.
+     * This will recreate `context_`, `encoder_`, and `evaluator_`. Keys
+     * should be regenerated or reloaded after calling this if parameters changed.
+     */
+    void reinitContext(const CKKSParams& params);
+
+    /**
+     * @brief Get current CKKS params
+     */
+    CKKSParams getParams() const { return params_; }
+
+    /**
+     * @brief Set CKKS params (does not automatically reinit context)
+     */
+    void setParams(const CKKSParams& params) { params_ = params; }
 
 private:
     CKKSParams params_;  ///< CKKS parameters
@@ -220,10 +237,10 @@ private:
     seal::SecretKey secret_key_;
     seal::RelinKeys relin_keys_;
     seal::GaloisKeys galois_keys_;
-    seal::CKKSEncoder encoder_;
-    seal::Encryptor encryptor_;
-    seal::Decryptor decryptor_;
-    seal::Evaluator evaluator_;
+    std::unique_ptr<seal::CKKSEncoder> encoder_;
+    std::unique_ptr<seal::Encryptor> encryptor_;
+    std::unique_ptr<seal::Decryptor> decryptor_;
+    std::unique_ptr<seal::Evaluator> evaluator_;
     
     size_t slot_count_;  ///< Number of slots in ciphertext
 };

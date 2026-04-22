@@ -4,6 +4,7 @@
  */
 
 #include "server/retrieval_prag2.hpp"
+#include <set>
 #include <iostream>
 
 namespace prag {

@@ -243,4 +243,10 @@ std::vector<size_t> ChebyshevApproximator::selectTopK(
     return result;
 }
 
+    size_t ChebyshevApproximator::estimateMultiplicativeDepth(size_t degree) {
+        if (degree <= 1) return 1;
+        double d = static_cast<double>(degree);
+        return static_cast<size_t>(std::ceil(std::log2(d))) + 1;
+    }
+
 }  // namespace prag

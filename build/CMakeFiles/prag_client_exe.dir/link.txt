@@ -1,0 +1,1 @@
+/usr/bin/c++ CMakeFiles/prag_client_exe.dir/src/main_client.cpp.o -o prag_client  libprag_client.a libprag_common.a /workspaces/SEAL/build/lib/libseal-4.1.a 

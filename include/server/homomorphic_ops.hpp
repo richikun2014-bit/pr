@@ -136,6 +136,13 @@ public:
      * @brief Homomorphic square: enc_a^2
      */
     seal::Ciphertext square(const seal::Ciphertext& enc_a);
+
+    /**
+     * @brief Get an estimate of maximum multiplicative depth supported by the
+     * current SEAL context (number of coeff_modulus primes - 1).
+     * @return Maximum multiplicative depth
+     */
+    size_t maxMultiplicativeDepth() const;
     
     // =========================================================================
     // Batch Operations

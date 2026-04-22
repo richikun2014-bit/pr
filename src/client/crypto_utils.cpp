@@ -27,15 +27,15 @@ CryptoUtils::CryptoUtils(const CKKSParams& params)
     
     // Create SEAL context
     context_ = std::make_shared<seal::SEALContext>(enc_params_);
-    
+
     // Initialize encoder
-    encoder_ = seal::CKKSEncoder(*context_);
-    
+    encoder_ = std::make_unique<seal::CKKSEncoder>(*context_);
+
     // Get slot count
-    slot_count_ = encoder_.slot_count();
-    
-    // Initialize evaluator (will be properly initialized after key generation)
-    evaluator_ = seal::Evaluator(*context_);
+    slot_count_ = encoder_->slot_count();
+
+    // Initialize evaluator (context-only)
+    evaluator_ = std::make_unique<seal::Evaluator>(*context_);
     
     std::cout << "CryptoUtils initialized with " << slot_count_ 
               << " slots, poly_degree=" << params_.poly_modulus_degree << std::endl;
@@ -46,21 +46,51 @@ CryptoUtils::~CryptoUtils() = default;
 void CryptoUtils::generateKeys() {
     // Generate keys
     seal::KeyGenerator keygen(*context_);
-    
+
     secret_key_ = keygen.secret_key();
     keygen.create_public_key(public_key_);
-    
+
     // Generate relinearization keys
     keygen.create_relin_keys(relin_keys_);
-    
+
     // Generate Galois keys for rotation operations
     keygen.create_galois_keys(galois_keys_);
-    
+
     // Initialize encryptor and decryptor
-    encryptor_ = seal::Encryptor(*context_, public_key_);
-    decryptor_ = seal::Decryptor(*context_, secret_key_);
-    
+    encryptor_ = std::make_unique<seal::Encryptor>(*context_, public_key_);
+    decryptor_ = std::make_unique<seal::Decryptor>(*context_, secret_key_);
+
     std::cout << "Keys generated successfully" << std::endl;
+}
+
+void CryptoUtils::reinitContext(const CKKSParams& params) {
+    // Update params and recreate context/encoder/evaluator
+    params_ = params;
+
+    enc_params_ = seal::EncryptionParameters(seal::scheme_type::ckks);
+    enc_params_.set_poly_modulus_degree(params_.poly_modulus_degree);
+    enc_params_.set_coeff_modulus(seal::CoeffModulus::Create(
+        params_.poly_modulus_degree, params_.coeff_modulus_bits));
+
+    context_ = std::make_shared<seal::SEALContext>(enc_params_);
+
+    // Recreate encoder and evaluator
+    encoder_ = std::make_unique<seal::CKKSEncoder>(*context_);
+    slot_count_ = encoder_->slot_count();
+    evaluator_ = std::make_unique<seal::Evaluator>(*context_);
+
+    // Invalidate existing encryptor/decryptor/keys; caller should call
+    // generateKeys() or loadKeys() as appropriate.
+    encryptor_.reset();
+    decryptor_.reset();
+    public_key_ = seal::PublicKey();
+    secret_key_ = seal::SecretKey();
+    relin_keys_ = seal::RelinKeys();
+    galois_keys_ = seal::GaloisKeys();
+
+    std::cout << "CryptoUtils: reinitialized SEAL context with poly_degree="
+              << params_.poly_modulus_degree << " and coeff_modulus_bits="
+              << params_.coeff_modulus_bits.size() << std::endl;
 }
 
 bool CryptoUtils::loadKeys(const std::string& dir) {
@@ -88,8 +118,8 @@ bool CryptoUtils::loadKeys(const std::string& dir) {
         galois_keys_.load(*context_, galois_file);
         
         // Initialize encryptor and decryptor
-        encryptor_ = seal::Encryptor(*context_, public_key_);
-        decryptor_ = seal::Decryptor(*context_, secret_key_);
+        encryptor_ = std::make_unique<seal::Encryptor>(*context_, public_key_);
+        decryptor_ = std::make_unique<seal::Decryptor>(*context_, secret_key_);
         
         std::cout << "Keys loaded from " << dir << std::endl;
         return true;
@@ -136,11 +166,11 @@ EncryptedVector CryptoUtils::encrypt(const std::vector<double>& data,
                                      const std::string& id) {
     // Create plaintext
     seal::Plaintext pt;
-    encoder_.encode(data, params_.scale, pt);
-    
+    encoder_->encode(data, params_.scale, pt);
+
     // Encrypt
     seal::Ciphertext ct;
-    encryptor_.encrypt(pt, ct);
+    encryptor_->encrypt(pt, ct);
     
     return EncryptedVector(ct, id, data.size());
 }
@@ -151,20 +181,20 @@ std::vector<double> CryptoUtils::decrypt(const EncryptedVector& enc) {
 
 std::vector<double> CryptoUtils::decrypt(const seal::Ciphertext& ct) {
     seal::Plaintext pt;
-    decryptor_.decrypt(ct, pt);
-    
+    decryptor_->decrypt(ct, pt);
+
     std::vector<double> result;
-    encoder_.decode(pt, result);
+    encoder_->decode(pt, result);
     
     return result;
 }
 
 double CryptoUtils::decryptSingle(const seal::Ciphertext& ct) {
     seal::Plaintext pt;
-    decryptor_.decrypt(ct, pt);
-    
+    decryptor_->decrypt(ct, pt);
+
     std::vector<double> result;
-    encoder_.decode(pt, result);
+    encoder_->decode(pt, result);
     
     return result.empty() ? 0.0 : result[0];
 }

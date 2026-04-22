@@ -1,0 +1,2 @@
+/usr/bin/ar qc libprag_server.a CMakeFiles/prag_server.dir/src/server/homomorphic_ops.cpp.o CMakeFiles/prag_server.dir/src/server/retrieval_prag1.cpp.o CMakeFiles/prag_server.dir/src/server/retrieval_prag2.cpp.o CMakeFiles/prag_server.dir/src/server/update_prag1.cpp.o CMakeFiles/prag_server.dir/src/server/update_prag2.cpp.o
+/usr/bin/ranlib libprag_server.a
