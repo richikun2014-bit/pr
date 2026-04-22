@@ -1,0 +1,6 @@
+# PRAG: Privacy-Preserving Retrieval-Augmented Generation
+# Dependencies for homomorphic encryption and numerical computation
+
+tenseal>=0.3.0
+numpy>=1.24.0
+scipy>=1.10.0
